@@ -21,7 +21,8 @@ class SmlParams:
 
     ``stage`` x ``scenario`` picks a built-in order set (see ``spec.SCENARIOS``); ``side`` is the arena side whose bricks are
     spawned (the other side's stations still stand); ``level`` is the operating height of the stations ("human" or "ground");
-    ``brick_jitter`` (m) is the uniform xy noise on brick placement at reset.
+    ``brick_jitter`` (m) is the uniform xy noise on brick placement at reset; ``brick_model`` is the contact model of the hollow
+    Duplo bricks, ``"loose"`` (rigid, friction) or ``"plastic"`` (clutch fit; needs dt 0.5 ms, see ``bricks.py``).
     """
 
     provider: ClassVar[str] = "sml"
@@ -33,12 +34,13 @@ class SmlParams:
     side: str = "a"
     level: str = "human"
     brick_jitter: float = 0.01
+    brick_model: str = "loose"
     reset_noise: float = 0.0  # rad on the robot's initial joints (read by the environment)
     terminate_on_success: bool = True  # read by the environment
 
     def __post_init__(self):
         for field, value, allowed in (("name", self.name, TASKS), ("stage", self.stage, STAGES), ("scenario", self.scenario, SCENARIOS),
-                                      ("side", self.side, SIDES), ("level", self.level, tuple(spec.LEVELS))):
+                                      ("side", self.side, SIDES), ("brick_model", self.brick_model, ("loose", "plastic")), ("level", self.level, tuple(spec.LEVELS))):
             if value not in allowed:
                 raise ConfigError(field, f"must be one of {list(allowed)}, got {value!r}")
         if (self.stage, self.scenario) not in spec.SCENARIOS:
