@@ -38,6 +38,9 @@ SHELL_Z = 0.035
 BODY_MASS = 20.0
 WHEEL_MASS = 1.0
 BODY_R, BODY_H, BODY_Z = 0.2266, 0.276, 0.153
+# uniform solid cylinder (the PROTO gives only mass and the collision shape): Ixx = m(3r^2+h^2)/12, Izz = m r^2/2
+I_XY = BODY_MASS * (3 * BODY_R**2 + BODY_H**2) / 12
+I_Z = BODY_MASS * BODY_R**2 / 2
 
 # (geom name, mesh, z, yaw rad, rgba)
 WHITE, ALU, BLACK, GREY, BLUE = (0.93, 0.93, 0.93, 1), (0.77, 0.77, 0.78, 1), (0.12, 0.12, 0.12, 1), (0.32, 0.32, 0.32, 1), (0.15, 0.71, 0.93, 1)
@@ -109,6 +112,8 @@ def face_set_to_obj(proto: str, def_name: str, dst: Path) -> None:
 def build(src: Path | None) -> None:
     meshes = OUT / "meshes"
     meshes.mkdir(parents=True, exist_ok=True)
+    import shutil
+
     wheel_proto = OUT / ".cache" / "Robotino3Wheel.proto"
     body_proto = OUT / ".cache" / "Robotino3.proto"
     if src is None:
@@ -128,9 +133,7 @@ def build(src: Path | None) -> None:
     face_set_to_obj(wp, "OMNIWHEEL", meshes / "wheel_hub.obj")
     face_set_to_obj(wp, "ROLLER", meshes / "wheel_rollers.obj")
     (OUT / "robotino3.xml").write_text(mjcf())
-    for p in (wheel_proto, body_proto):
-        p.unlink()
-    (OUT / ".cache").rmdir()
+    shutil.rmtree(OUT / ".cache", ignore_errors=True)
     print(f"wrote {OUT / 'robotino3.xml'}")
 
 
@@ -196,7 +199,7 @@ def mjcf() -> str:
   </asset>
   <worldbody>
     <body name="base_link" pos="0 0 0">
-      <inertial pos="0 0 0.12" mass="{BODY_MASS}" diaginertia="0.45 0.45 0.52"/>
+      <inertial pos="0 0 {BODY_Z}" mass="{BODY_MASS}" diaginertia="{I_XY:.5f} {I_XY:.5f} {I_Z:.5f}"/>
       <joint name="base_x" type="slide" axis="1 0 0" damping="0"/>
       <joint name="base_y" type="slide" axis="0 1 0" damping="0"/>
       <joint name="base_yaw" type="hinge" axis="0 0 1" damping="0"/>
