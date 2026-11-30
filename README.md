@@ -104,4 +104,25 @@ robot.pose(data), robot.twist(data), robot.ir_distances(data)
   puck handling in its 123 files), and the bumper switch.
 
 
+### Robotino 3 with a hook lift (`robotino3_arm.xml`)
+
+A copy of the robot with one extra degree of freedom for handling Euroboxes: a vertical slide (`lift_joint`, 0.17 to 0.92 m, the
+height of the hook's underside above the floor; position actuator `lift_motor`, gravity-compensated) on the front of the robot. It
+carries a plate with a small flat hook (a 70 mm wide bar and a tooth, 20 mm in front of the plate), narrower than the 120 mm
+hand-hold slot of the box.
+
+```python
+attach_robotino(spec, prefix="r_", arm=True)         # or MjModel.from_xml_path(ROBOTINO3_ARM_XML)
+robot = Robotino3(model, "r_")
+robot.set_lift(data, hook_height(slot_bottom))       # bar level with the slot's lower edge (box z + 0.115 for a 64/17 box)
+robot.drive(data, vx=0.15)                           # until the plate touches the box's front wall; the bar is in the slot
+robot.set_lift(data, hook_height(slot_bottom) + HOOK_STROKE)   # 20 mm up: the tooth sits behind the rim above the slot
+robot.drive(data, vx=-0.15)                          # the box slides out (and hangs on the hook while the lift rises)
+```
+
+The plate sits 0.265 m in front of the axis, so with the base against a shelf's front edge it just touches the front wall of a box
+pushed against the rear rail. The plate also keeps the hanging box from swinging. Simplifications: the guide rails stand above the
+body and the carriage struts pass through the collision-only body cylinder; no gripper force or latch is modelled, the box is held
+by geometry only. Regenerate with `python scripts/build_robotino3.py` (`--arm-only` rewrites just this file, without a download).
+
 Brick geometry is adapted from WorkBenchMark/robot (Apache-2.0), see `NOTICE`.
