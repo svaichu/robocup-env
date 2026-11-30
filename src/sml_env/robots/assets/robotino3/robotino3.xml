@@ -48,7 +48,7 @@
   </asset>
   <worldbody>
     <body name="base_link" pos="0 0 0">
-      <inertial pos="0 0 0.12" mass="20.0" diaginertia="0.45 0.45 0.52"/>
+      <inertial pos="0 0 0.153" mass="20.0" diaginertia="0.38370 0.38370 0.51348"/>
       <joint name="base_x" type="slide" axis="1 0 0" damping="0"/>
       <joint name="base_y" type="slide" axis="0 1 0" damping="0"/>
       <joint name="base_yaw" type="hinge" axis="0 0 1" damping="0"/>

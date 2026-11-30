@@ -94,3 +94,19 @@ def test_in_the_sml_arena():
     x, y, yaw = robot.pose(data)
     assert y == pytest.approx(wb.y - scene.HALF_Y - BODY_RADIUS, abs=0.05)  # pressed against the station edge, not through it
     assert np.isfinite(data.qpos).all()
+
+
+def test_inertia_is_that_of_the_collision_cylinder(sim):
+    model, data, robot = sim
+    body = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "base_link")
+    m = 20.0
+    assert model.body_inertia[body] == pytest.approx([m * (3 * 0.2266**2 + 0.276**2) / 12] * 2 + [m * 0.2266**2 / 2], rel=1e-3)
+
+
+def test_turns_in_place_and_wheels_agree(sim):
+    model, data, robot = sim
+    run(model, data, robot, 2.0, wz=1.0)
+    x, y, yaw = robot.pose(data)
+    assert yaw == pytest.approx(2.0, abs=0.1) and (x, y) == pytest.approx((0, 0), abs=0.01)
+    w = [data.qvel[model.jnt_dofadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, f"wheel{k}_joint")]] for k in range(3)]
+    assert body_twist(w) == pytest.approx([0, 0, 1.0], abs=0.1)
