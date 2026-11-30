@@ -23,6 +23,7 @@ IR_RANGE = 0.30  # m, Sharp GP2Y0A41SK0F
 MAX_WHEEL_SPEED = 137.46  # rad/s (the PROTO: 10 m/s forwards)
 LIFT_RANGE = (0.17, 0.92)  # m, height of the hook's underside above the floor
 HOOK_REACH = 0.265 + 0.020  # m, front of the plate / tip of the hook bar in front of the robot axis
+JAW_CLOSE, JAW_FORCE = 0.040, 80.0  # m (closed command), N
 HOOK_STROKE = 0.020  # m, how far the lift rises after the bar is in the slot, to put the tooth behind the wall's rim
 
 
@@ -56,6 +57,8 @@ class Robotino3:
         self.has_lift = self.lift_act >= 0
         if self.has_lift:
             self.lift_qadr = model.jnt_qposadr[n(J, "lift_joint")]
+            self.jaw_act = n(A, "jaw_motor")
+            self.jaw_qadr = model.jnt_qposadr[n(J, "jaw_joint")]
         self._ir = [n(S, f"ir{i}_sensor") for i in range(1, 10)]
         self._ir_adr = [model.sensor_adr[i] for i in self._ir]
 
@@ -86,6 +89,15 @@ class Robotino3:
     def lift_height(self, data) -> float:
         """Measured height of the hook's underside above the floor, m."""
         return float(data.qpos[self.lift_qadr])
+
+    def pinch(self, data, closed: bool = True) -> None:
+        """Close (``True``) or open the pinch jaw: its pad presses the rim of a hooked box against the hook bar
+        (at most ``JAW_FORCE`` N). One call is enough, the actuator holds it."""
+        data.ctrl[self.jaw_act] = JAW_CLOSE if closed else 0.0
+
+    def jaw_travel(self, data) -> float:
+        """How far the jaw pad has come down from fully open, m (about 0.027 when it holds a box rim)."""
+        return float(data.qpos[self.jaw_qadr])
 
     def ir_distances(self, data) -> np.ndarray:
         """The 9 Sharp IR distances, m, in ``[0, 0.3]``; 0.3 (the maximum range) where nothing is in range. ``ir1`` faces

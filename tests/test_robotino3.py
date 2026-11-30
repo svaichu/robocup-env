@@ -106,3 +106,51 @@ def test_turns_in_place_and_wheels_agree(sim):
     assert yaw == pytest.approx(2.0, abs=0.1) and (x, y) == pytest.approx((0, 0), abs=0.01)
     w = [data.qvel[model.jnt_dofadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, f"wheel{k}_joint")]] for k in range(3)]
     assert body_twist(w) == pytest.approx([0, 0, 1.0], abs=0.1)
+
+
+def test_arm_model_has_a_lift_and_a_pinch_jaw():
+    from sml_env.robots import ROBOTINO3_ARM_XML
+
+    model = mujoco.MjModel.from_xml_path(str(ROBOTINO3_ARM_XML))
+    robot = Robotino3(model)
+    assert robot.has_lift and model.nsensor == 18 and model.nu == 8
+    assert not Robotino3(mujoco.MjModel.from_xml_path(str(ROBOTINO3_XML))).has_lift
+
+
+def test_arm_hooks_pinches_pulls_out_and_carries_a_eurobox():
+    from sml_env import material_flow as mf
+    from sml_env.robots import attach_robotino, hook_height
+    from sml_env.robots.robotino3 import HOOK_STROKE
+
+    spec_ = mujoco.MjSpec()
+    mf.attach_arena(spec_)
+    attach_robotino(spec_, prefix="r_", arm=True)
+    model = spec_.compile()
+    data = mujoco.MjData(model)
+    robot = Robotino3(model, "r_")
+    box = next(b for b in mf.all_boxes() if b.name.startswith("duplo_1") and b.z == mf.TIERS[0])  # bottom tier
+    bid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, box.name + "_b")
+    slot = box.z + 0.115  # lower edge of the hand-hold of a 64/17 box
+    robot.set_pose(data, box.x, 8.0, math.pi / 2)
+    robot.set_lift(data, hook_height(slot))
+    data.qpos[robot.lift_qadr] = hook_height(slot)
+    mujoco.mj_forward(model, data)
+    run(model, data, robot, 1.0)
+    run(model, data, robot, 9.0, vx=0.15)  # bar into the slot, plate against the box
+    robot.set_lift(data, hook_height(slot) + HOOK_STROKE)
+    run(model, data, robot, 1.5)
+    robot.pinch(data)
+    run(model, data, robot, 1.0)
+    assert robot.jaw_travel(data) == pytest.approx(0.027, abs=0.004)  # pad rests on the rim
+    run(model, data, robot, 3.0, vx=-0.15)  # pulls the box off the shelf
+    y0 = data.xpos[bid][1]
+    assert y0 < box.y - 0.25
+    robot.set_lift(data, 0.45)
+    run(model, data, robot, 2.0)
+    assert data.xpos[bid][2] > box.z + 0.05  # lifted
+    run(model, data, robot, 4.0, vx=-0.3)  # carried while driving and turning
+    run(model, data, robot, 2.0, wz=0.5)
+    x, y, yaw = robot.pose(data)
+    rel = data.xpos[bid][:2] - (x, y)
+    assert np.hypot(*rel) == pytest.approx(0.57, abs=0.1) and data.xpos[bid][2] > box.z + 0.05
+    assert math.atan2(rel[1], rel[0]) == pytest.approx(yaw, abs=0.25)  # still in front of the robot

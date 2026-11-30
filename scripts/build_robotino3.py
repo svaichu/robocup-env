@@ -94,11 +94,19 @@ PLATE_X = (0.253, 0.265)  # the plate that the box front wall rests against (sto
 HOOK_LEN, HOOK_T, TOOTH_LEN, TOOTH_H = 0.020, 0.008, 0.008, 0.026  # bar beyond the plate, bar thickness, tooth size
 HOOK_W = 0.070  # narrower than the 120 mm slot
 ARM_CARRIAGE = [  # name, (x0, x1, y0, y1, z0, z1), rgba
-    ("plate", (*PLATE_X, -0.11, 0.11, -0.10, 0.06), (0.85, 0.45, 0.10, 1)),
+    ("plate", (*PLATE_X, -0.11, 0.11, -0.10, 0.12), (0.85, 0.45, 0.10, 1)),
     ("bar", (PLATE_X[1], PLATE_X[1] + HOOK_LEN, -HOOK_W / 2, HOOK_W / 2, 0.0, HOOK_T), (0.85, 0.45, 0.10, 1)),
     ("tooth", (PLATE_X[1] + HOOK_LEN - TOOTH_LEN, PLATE_X[1] + HOOK_LEN, -HOOK_W / 2, HOOK_W / 2, 0.0, TOOTH_H), (0.85, 0.45, 0.10, 1)),
     ("strut_l", (0.19, PLATE_X[0], 0.09, 0.11, 0.03, 0.05), (0.55, 0.55, 0.58, 1)),
     ("strut_r", (0.19, PLATE_X[0], -0.11, -0.09, 0.03, 0.05), (0.55, 0.55, 0.58, 1)),
+]
+# Pinch jaw: a pad above the box's top rim, sliding down (``jaw_joint``, 0 = open, value = travel) to clamp the rim against the
+# hook bar. Boxes are hooked with the bar level with the slot, raised by the stroke, so the rim top is ~33 mm over the bar's underside.
+JAW_RANGE, JAW_CLOSE = 0.040, 0.040  # m travel; the closed command overshoots the contact (rim top 0.033 above the bar underside, pad open at 0.060)
+JAW_KP, JAW_KV, JAW_FORCE = 3000.0, 100.0, 80.0
+JAW = [
+    ("jaw_pad", (PLATE_X[1], PLATE_X[1] + HOOK_LEN + 0.002, -0.05, 0.05, 0.060, 0.070), (0.15, 0.15, 0.15, 1)),
+    ("jaw_stem", (PLATE_X[1] + 0.010, PLATE_X[1] + HOOK_LEN + 0.002, -0.05, 0.05, 0.070, 0.110), (0.15, 0.15, 0.15, 1)),
 ]
 ARM_MAST = [  # fixed to the base, above the body, behind the plate
     ("mast_l", (0.17, 0.19, 0.09, 0.11, 0.29, 1.03), (0.55, 0.55, 0.58, 1)),
@@ -226,13 +234,19 @@ def mjcf(arm: bool = False) -> str:
         <joint name="lift_joint" type="slide" axis="0 0 1" range="{LIFT_RANGE[0]} {LIFT_RANGE[1]}" damping="5"/>
         <site name="hook_tip" pos="{PLATE_X[1] + HOOK_LEN} 0 {HOOK_T / 2}" size="0.004"/>
 {_box_geoms(ARM_CARRIAGE, "        ")}
+        <body name="pinch_jaw" gravcomp="1">
+          <inertial pos="{PLATE_X[1] + 0.01} 0 0.07" mass="0.2" diaginertia="0.001 0.001 0.001"/>
+          <joint name="jaw_joint" type="slide" axis="0 0 -1" range="0 {JAW_RANGE}" damping="2"/>
+{_box_geoms(JAW, "          ")}
+        </body>
       </body>"""
         arm_act = f'    <position name="lift_motor" joint="lift_joint" kp="{LIFT_KP}" kv="{LIFT_KV}" ctrlrange="{LIFT_RANGE[0]} {LIFT_RANGE[1]}" forcerange="-{LIFT_FORCE} {LIFT_FORCE}"/>'
-        arm_sensor = '    <jointpos name="lift_joint_sensor" joint="lift_joint"/>'
+        arm_act += f'\n    <position name="jaw_motor" joint="jaw_joint" kp="{JAW_KP}" kv="{JAW_KV}" ctrlrange="0 {JAW_CLOSE}" forcerange="-{JAW_FORCE} {JAW_FORCE}"/>'
+        arm_sensor = '    <jointpos name="lift_joint_sensor" joint="lift_joint"/>\n    <jointpos name="jaw_joint_sensor" joint="jaw_joint"/>'
     name = "robotino3_arm" if arm else "robotino3"
     note = (
         """
-     robotino3_arm adds a 1-DoF hook lift on the front: a vertical slide (lift_joint, value = height of the hook's underside
+     robotino3_arm adds a hook lift and a pinch jaw on the front (two slides): a vertical slide (lift_joint, value = height of the hook's underside
      above the floor, driven by the position actuator lift_motor) that carries a plate with a flat hook (bar + tooth). Put the
      bar in the hand-hold slot of a Eurobox with the plate against the box's front wall, raise the lift ~20 mm so the tooth
      sits behind the wall's top rim, and drive back. The guide rails (mast) stand above the body; the carriage struts pass
