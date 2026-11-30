@@ -39,6 +39,36 @@ Any robotenv robot works: `make_cfg(..., robot=robot, mount=Mount(...))` (arena 
 - Advanced and expert tiers are not built in (the task server's advanced orders use ids that are not products); planning track not started.
 - Only the chosen `side` gets bricks; the other side's stations stand empty. Fleets, penalties and time limits (`spec.time_limit_s`) are not enforced.
 - A brick already on a hybrid station counts as delivered in the warehouse track.
-- The default robot is a fixed arm. The mobile / humanoid robots (e.g. GR-3 from `gr3-humanoid`) are the next step.
+- The default robot is a fixed arm. The Robotino 3 (below) is a standalone MuJoCo model; it is not yet a robotenv robot provider, so `make_cfg(robot=...)` cannot take it. Humanoids (e.g. GR-3) are not started.
+
+## Robotino 3 (the Carologistics RCLL robot)
+
+The Festo Robotino 3 used by [Carologistics](https://github.com/carologistics) in the RoboCup Logistics League, converted from their
+Webots setup ([`rcll_simulation_webots`](https://github.com/carologistics/rcll_simulation_webots)) to MuJoCo
+(`src/sml_env/robots/assets/robotino3/`, regenerate with `python scripts/build_robotino3.py`; provenance in `NOTICE.md`).
+
+```python
+import mujoco
+from sml_env.robots import ROBOTINO3_XML, Robotino3, attach_robotino
+
+spec = mujoco.MjSpec(); scene.attach_arena(spec, params, bricks)      # or any MjSpec; ROBOTINO3_XML also loads on its own
+attach_robotino(spec, prefix="r_")
+model = spec.compile(); data = mujoco.MjData(model)
+robot = Robotino3(model, "r_")
+robot.set_pose(data, x, y, yaw)
+robot.drive(data, vx=0.5, vy=0.0, wz=0.2)     # body-frame twist, like /cmd_vel; call every step
+robot.pose(data), robot.twist(data), robot.ir_distances(data)
+```
+
+- Kept from the Webots PROTO: 20 kg body + 3 x 1 kg wheels, collision cylinder r 0.2266 m, h 0.276 m, wheels at 180 / -60 / +60 deg
+  (r 0.1826 m from the axis, rolling radius 0.060 m), 9 Sharp IR sensors (30 cm), GPS / IMU / gyro / accelerometer, wheel position
+  sensors, the visual meshes, and the wheel-speed kinematics of `robotino_driver.cpp` (checked against it in the tests).
+- **Changed, on purpose:** the base is *holonomic by construction*. It moves on three joints (`base_x`, `base_y`, `base_yaw`) with velocity
+  actuators, and the three wheel joints (`wheel0..2_joint`) spin consistently with the commanded twist but do not touch the floor.
+  MuJoCo has no anisotropic friction, so real omni-wheel rollers would need a contact hack that makes the base slip and the speed
+  noisy; the ROS controller gives the same result (a body twist). Wheel slip, motor limits other than the 10 m/s wheel cap, and the
+  base's acceleration limits are therefore not modelled.
+- Not included: the Sick lidars of the Webots world, the camera, a gripper (the repository has none: no gripper or
+  puck handling in its 123 files), and the bumper switch.
 
 ![arena](docs/arena_top.png)
