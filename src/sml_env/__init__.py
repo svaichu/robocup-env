@@ -1,4 +1,4 @@
-"""RoboCup 2026 Smart Manufacturing League (SML) environments for robotenv: ``sml/warehouse`` and ``sml/workbench``.
+"""Material Flow arena environments for robotenv: ``sml/duplo_build`` (Duplo shelves, Euroboxes, Duplo Build).
 
 ``import sml_env`` is enough: the provider is also exposed as the ``robotenv.task_providers`` entry point ``sml``.
 """
@@ -47,19 +47,17 @@ def register() -> None:
     register_task_provider("sml", PROVIDER, replace=True)
 
 
-def make_cfg(name: str = "workbench", *, stage: str = "entry", scenario: str = "production", side: str = "a", robot=None,
-             mount=None, num_envs: int = 1, seed: int = 0, level: str = "human", seconds: float | None = None, **params):
-    """A ready ``BaseEnvConfig`` for ``sml/<name>``. ``robot`` defaults to a 3-link arm standing at the front of ``workbench_1``;
-    pass any robotenv robot (and a ``Mount`` / ``MobileMount`` in arena coordinates) to use another. ``seconds`` caps the
-    episode (default: the tier's time limit from Table 2 of the rules)."""
+def make_cfg(name: str = "duplo_build", *, product: int = 34, robot=None, mount=None, num_envs: int = 1, seed: int = 0, **params):
+    """A ready ``BaseEnvConfig`` for ``sml/<name>`` in the Material Flow arena. ``robot`` defaults to a 3-link arm standing at the
+    front edge of the Duplo Build table (arena coordinates: origin at the bottom-left corner of the plan); pass any robotenv robot
+    (and a ``Mount`` / ``MobileMount``) to use another."""
     from robotenv.config import BaseEnvConfig, Chain, Mount
 
-    from . import spec
+    from . import material_flow as mf
 
-    p = SmlParams(name=name, stage=stage, scenario=scenario, side=side, level=level, **params)
+    p = SmlParams(name=name, product=product, **params)
     if robot is None:
         robot = Chain(n=3, axes="zyy", total_length=0.9, total_mass=3.0)
-        wb = next(s for s in spec.arena_layout() if s.name == f"side_{side}_workbench_1")
-        mount = mount or Mount(offset=Pose(pos=(wb.x, wb.y - 0.45, spec.LEVELS[level]), quat=(1, 0, 0, 0)))
-    cfg = BaseEnvConfig().robot(robot).task(p, **({"mount": mount} if mount is not None else {})).sim(num_envs=num_envs, seed=seed, scene="empty")
-    return cfg
+        b = mf.build_station()
+        mount = mount or Mount(offset=Pose(pos=(b.plate[0], b.y1 + 0.25, mf.TABLE_TOP), quat=(1, 0, 0, 0)))
+    return BaseEnvConfig().robot(robot).task(p, **({"mount": mount} if mount is not None else {})).sim(num_envs=num_envs, seed=seed, scene="empty")

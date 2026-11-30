@@ -1,4 +1,4 @@
-"""Rules data: needs no engine."""
+"""Workpiece data and task parameters: need no engine."""
 
 import pytest
 
@@ -7,39 +7,25 @@ from sml_env.params import SmlParams
 from robotenv.errors import ConfigError
 
 
-def test_arena_has_14_stations_with_task_server_ids():
-    slots = spec.arena_layout()
-    assert [s.station_id for s in slots] == list(range(1, 15))
-    a, b = slots[:7], slots[7:]
-    assert [s.station_type for s in a] == [s.station_type for s in b] == [1, 1, 1, 2, 2, 4, 3]
-    assert all(sa.x == -sb.x and sa.y == sb.y for sa, sb in zip(a, b))  # mirrored sides
-
-
 def test_products_follow_object_ids():
-    # the product id is the build sequence bottom to top (rules 7.3)
+    # the product id is the build sequence bottom to top
     for pid, (_, layers) in spec.PRODUCTS.items():
         assert int("".join(str(m) for layer in layers for m in layer)) == pid
     assert spec.product_bricks(711) == [(7, 0), (1, 1), (1, 1)]
 
 
-def test_expand_material():
-    assert spec.expand_material(3) == [3]
-    assert spec.expand_material(40) == [4] * 5  # batches have at least five pieces
-    assert len(spec.expand_material(90)) == 5
-    assert spec.expand_material(34) == [3, 4]  # a returned product
-
-
-def test_builtin_scenarios_have_enough_material():
-    for (stage, scenario), (orders, _) in spec.SCENARIOS.items():
-        t = spec.scenario_task(stage, scenario)
-        assert len(t.arena_layout) == 7 and t.order_list == orders
-        assert spec.time_limit_s(stage, scenario) > 0
+def test_product_slots_have_a_single_bottom_brick():
+    for pid in spec.PRODUCTS:
+        slots = spec.product_slots(pid)
+        assert [s for s in slots if s[1] == 0] == [slots[0]] and slots[0][2] == 0.0
+    assert spec.product_slots(711)[1:] == [(1, 1, -spec.LAYER_DX), (1, 1, spec.LAYER_DX)]
+    with pytest.raises(ValueError):
+        spec.product_slots(99)
 
 
 def test_params_validate_and_round_trip():
-    p = SmlParams("warehouse", "beginner", "lifecycle")
+    p = SmlParams("duplo_build", 711, brick_model="plastic")
     assert SmlParams.from_dict(p.to_dict()) == p
-    with pytest.raises(ConfigError):
-        SmlParams("warehouse", "expert", "production")
-    with pytest.raises(ConfigError):
-        SmlParams("workbench", "advanced", "production")  # advanced scenarios are not built in yet
+    for bad in ({"name": "warehouse"}, {"product": 99}, {"brick_model": "x"}, {"brick_jitter": 0.02}):
+        with pytest.raises(ConfigError):
+            SmlParams(**bad)
