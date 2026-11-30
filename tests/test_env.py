@@ -66,3 +66,28 @@ def test_warehouse_delivery_solved_by_moving_bricks_to_workbench():
     z = task.top + spec.DUPLO_H / 2
     _place(env, task, [(wb.x - 0.1, wb.y, z), (wb.x + 0.1, wb.y, z)])
     assert _step(env, td)["success"].all()
+
+
+def test_brick_on_stud_tops_is_not_assembled():
+    """A brick resting on the stud tops (4 mm above seated) is stacked but not seated: the task must not call it assembled."""
+    env = make_cfg("workbench", stage="entry", scenario="production", brick_jitter=0.0).build()
+    td = env.reset()
+    task = _task(env)
+    wb = next(s for s in spec.arena_layout() if s.name == "side_a_workbench_1")
+    z = task.top + spec.DUPLO_H / 2
+    _place(env, task, [(wb.x, wb.y, z), (wb.x, wb.y, z + spec.DUPLO_H + 0.0042)])
+    for _ in range(25):
+        td = _step(env, td)
+    pos = td["task", "brick_pos"][0]
+    assert float(pos[1, 2] - pos[0, 2]) > spec.DUPLO_H + 0.003  # it really rests on the studs
+    assert not td["success"].any()
+
+
+def test_plastic_stack_stays_assembled():
+    env = make_cfg("workbench", stage="beginner", scenario="recycling", brick_model="plastic", brick_jitter=0.0).build()
+    td = env.reset()
+    p0 = td["task", "brick_pos"].clone()
+    for _ in range(50):
+        td = _step(env, td)
+    assert (td["task", "brick_pos"] - p0).abs().max() < 0.005  # nothing slid or fell
+    assert td["task", "progress"].max() == 0  # still stacked: the recycle orders are not done

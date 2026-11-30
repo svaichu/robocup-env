@@ -1,0 +1,5 @@
+sml-env includes code adapted from WorkBenchMark/robot (https://github.com/WorkBenchMark/robot),
+licensed under the Apache License 2.0: the hollow Duplo-style brick geometry and the compliant
+stud-fit model in src/sml_env/bricks.py (from scene_builder.py and plastic_contact.py).
+Changes: brick body origin moved to the brick centre; bricks attached to a mujoco.MjSpec.
+The word LEGO is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.

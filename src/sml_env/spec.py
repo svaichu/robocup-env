@@ -11,10 +11,10 @@ from dataclasses import dataclass, field
 
 # --- objects (Fig. 7, 10) ----------------------------------------------------------------------
 
-DUPLO_H = 0.0192  # m, brick body height (studs ignored)
+DUPLO_H = 0.0192  # m, layer pitch (studs sit inside the brick above)
 DUPLO_W = 0.0318  # m
-DUPLO_L2 = 0.0318  # m, 2x2 brick length
-DUPLO_L4 = 0.0636  # m, 2x4 brick length
+DUPLO_L2 = 0.0318  # m, 2x2 brick length (hollow outer size, stud pitch 16 mm; see bricks.py)
+DUPLO_L4 = 0.0638  # m, 4x2 brick length
 
 COLORS = {1: "red", 2: "green", 3: "blue", 4: "yellow"}
 RGBA = {"red": (0.85, 0.1, 0.1, 1), "green": (0.1, 0.55, 0.2, 1), "blue": (0.1, 0.35, 0.85, 1), "yellow": (0.95, 0.78, 0.1, 1)}

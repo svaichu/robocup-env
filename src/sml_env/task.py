@@ -22,8 +22,8 @@ from robotenv.tasks.base import BaseTask
 
 from . import scene, spec
 
-XY_TOL = 0.025  # m: a stacked brick's centre may be this far from the bottom brick's centre
-Z_TOL = 0.006  # m: and this far from its nominal height
+XY_TOL = 0.002  # m: a seated brick's centre may be this far from the bottom brick's centre (stud clearance is 0.4 mm)
+Z_TOL = 0.002  # m: and this far from its nominal height (a brick resting on the stud tops is 3.6 mm too high)
 SURFACE = 0.15  # m: a brick counts as "on" a station when its centre is within this height above the surface
 
 
@@ -49,7 +49,7 @@ class SmlTask(BaseTask):
         model, dev = sim.model, sim.device
         self._bodies, self._adr = [], []
         for b in self.bricks:
-            self._bodies.append(mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, f"brick_{b.index}"))
+            self._bodies.append(mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, f"brick_{b.index}_b"))
             jid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, f"brick_{b.index}_free")
             self._adr.append(int(model.jnt_qposadr[jid]))
         home = torch.zeros(len(self.bricks), 7, dtype=torch.float64)

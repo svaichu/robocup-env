@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from . import spec
+from . import bricks as brick_models, spec
 
 COLS, SPACING = 11, (0.08, 0.05)  # slot grid on a station surface: columns along the shelf, (dx, dy) spacing
 HALF_X, HALF_Y = spec.SHELF[0] / 2, spec.SHELF[1] / 2
@@ -78,7 +78,7 @@ def plan_bricks(params) -> tuple[spec.Task, list[Brick]]:
 
 
 def attach_arena(spec_, params, bricks: list[Brick]) -> None:
-    """Add floor, perimeter walls, every station and the bricks to ``spec_`` (a ``mujoco.MjSpec``). Scene geoms collide with
+    """Add floor, perimeter walls, every station and the (hollow, studded) bricks to ``spec_`` (a ``mujoco.MjSpec``). Scene geoms collide with
     robot geoms and bricks but not with each other (robotenv's convention)."""
     import mujoco
 
@@ -108,8 +108,5 @@ def attach_arena(spec_, params, bricks: list[Brick]) -> None:
     for b in bricks:
         s = slots[b.station]
         x, y = station_xy(s, b.local[0], b.local[1])
-        body = wb.add_body(name=f"brick_{b.index}", pos=[x, y, top + b.local[2]], quat=quat(s.yaw))
-        body.add_freejoint(name=f"brick_{b.index}_free")
-        size = spec.brick_size(b.material)
-        body.add_geom(name=f"brick_{b.index}_geom", type=box, size=[size[0] / 2, size[1] / 2, size[2] / 2], density=300,
-                      contype=1, conaffinity=1, rgba=list(spec.RGBA[spec.brick_color(b.material)]), friction=[1.0, 0.01, 0.001])
+        brick_models.attach_brick(spec_, b.index, "brick_2x2" if b.material <= 4 else "brick_4x2", spec.RGBA[spec.brick_color(b.material)],
+                                  [x, y, top + b.local[2]], quat(s.yaw), params.brick_model)
