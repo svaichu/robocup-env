@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sml-env"
+version = "0.1.0"
+description = "RoboCup 2026 Smart Manufacturing League (warehouse and workbench tracks) as robotenv tasks, in MuJoCo"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["robotenv[env]>=0.2.3"]
+
+[project.optional-dependencies]
+viz = ["robotenv[viz]"]
+dev = ["pytest"]
+
+# robotenv discovers the provider through this entry point: no registration call needed
+[project.entry-points."robotenv.task_providers"]
+sml = "sml_env:PROVIDER"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sml_env"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
