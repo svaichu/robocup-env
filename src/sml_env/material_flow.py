@@ -28,7 +28,7 @@ SLOT_Y = (-0.21, 0.21)  # m, box centres across the bay (local y); the long side
 BOX_X = -SHELF_D / 2 + RAIL_T + eb.LENGTH / 2 + 0.005  # box centre, pushed against the rear rail
 
 # --- Duplo Build: a table against the south wall, 2 x 2 cells of floor in front of it ---------------------------------------
-TABLE_TOP = spec.LEVELS["human"]  # m
+TABLE_TOP = 0.75  # m, working height of the table
 TABLE_T, LEG = 0.04, 0.05  # m
 TABLE_DEPTH = 0.90  # m
 PLATE = 24 * brick_models.STUD_PITCH  # 0.384 m, the big Duplo baseplate (24 x 24 studs)
@@ -169,14 +169,22 @@ def _quat(yaw: float) -> list[float]:
 
 
 def build_spec(*, bricks: bool = True, brick_model: str = "loose"):
-    """A ``mujoco.MjSpec`` with floor, perimeter walls, the Duplo shelves with their Euroboxes and bricks, and Duplo Build.
-
-    Static geoms use contype 0 / conaffinity 1 (they collide with robots, boxes and bricks, not with each other), like ``scene``.
-    Boxes are bodies ``<shelf>_t<tier>_<slot>_b`` / ``build_in_b`` / ``build_out_b``; bricks are ``brick_<i>_b`` (see ``plan_parts``)."""
+    """A new ``mujoco.MjSpec`` holding the arena (see ``attach_arena``), lit so that a render is readable."""
     import mujoco
 
     s = mujoco.MjSpec()
     s.visual.headlight.ambient, s.visual.headlight.diffuse = [0.5, 0.5, 0.5], [0.6, 0.6, 0.6]
+    attach_arena(s, bricks=bricks, brick_model=brick_model)
+    return s
+
+
+def attach_arena(s, *, bricks: bool = True, brick_model: str = "loose") -> None:
+    """Add floor, perimeter walls, the Duplo shelves with their Euroboxes and bricks, and Duplo Build to ``s`` (a ``mujoco.MjSpec``).
+
+    Static geoms use contype 0 / conaffinity 1 (they collide with robots, boxes and bricks, not with each other).
+    Boxes are bodies ``<shelf>_t<tier>_<slot>_b`` / ``build_in_b`` / ``build_out_b``; bricks are ``brick_<i>_b`` (see ``plan_parts``)."""
+    import mujoco
+
     wb = s.worldbody
     box = mujoco.mjtGeom.mjGEOM_BOX
     cyl = mujoco.mjtGeom.mjGEOM_CYLINDER
@@ -236,4 +244,3 @@ def build_spec(*, bricks: bool = True, brick_model: str = "loose"):
         for p in plan_parts():
             brick_models.attach_brick(s, p.index, "brick_2x2" if p.material <= 4 else "brick_4x2",
                                       spec.RGBA[spec.brick_color(p.material)], p.pos, _quat(p.yaw), brick_model)
-    return s

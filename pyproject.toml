@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "sml-env"
 version = "0.1.0"
-description = "RoboCup 2026 Smart Manufacturing League (warehouse and workbench tracks) as robotenv tasks, in MuJoCo"
+description = "Material Flow arena (Duplo shelves, Euroboxes, Duplo Build) as robotenv tasks, in MuJoCo"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["robotenv[env]>=0.2.3"]

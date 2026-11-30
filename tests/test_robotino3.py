@@ -73,24 +73,20 @@ def test_bumps_into_a_wall_and_ir_sees_it(sim):
     assert (ir[3:8] == 0.3).all()  # the ones facing away see nothing
 
 
-def test_in_the_sml_arena():
-    """The robot placed in the real arena (floor, walls, stations, bricks) drives, and the station blocks it."""
-    from sml_env import scene, spec as sml_spec
-    from sml_env.params import SmlParams
+def test_in_the_material_flow_arena():
+    """The robot placed in the arena (floor, walls, shelves, boxes, bricks) drives, and the shelf blocks it."""
+    from sml_env import material_flow as mf
     from sml_env.robots import attach_robotino
 
-    params = SmlParams(name="workbench", stage="entry", scenario="production", side="a")
-    _, bricks = scene.plan_bricks(params)
     spec_ = mujoco.MjSpec()
-    scene.attach_arena(spec_, params, bricks)
+    mf.attach_arena(spec_)
     attach_robotino(spec_, prefix="r_")
     model = spec_.compile()
     data = mujoco.MjData(model)
     robot = Robotino3(model, "r_")
-    wb = next(s for s in sml_spec.arena_layout() if s.name == "side_a_workbench_1")
-    robot.set_pose(data, wb.x, wb.y - 1.5, math.pi / 2)  # in front of workbench_1, facing it
+    robot.set_pose(data, 1.5, 8.0, math.pi / 2)  # in the aisle in front of duplo_1, facing it
     mujoco.mj_forward(model, data)
     run(model, data, robot, 6.0, vx=0.5)
     x, y, yaw = robot.pose(data)
-    assert y == pytest.approx(wb.y - scene.HALF_Y - BODY_RADIUS, abs=0.05)  # pressed against the station edge, not through it
+    assert y == pytest.approx(mf.ARENA_Y - mf.SHELF_D - BODY_RADIUS, abs=0.05)  # pressed against the shelf's front edge, not through it
     assert np.isfinite(data.qpos).all()
