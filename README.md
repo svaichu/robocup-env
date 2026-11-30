@@ -21,7 +21,39 @@ td = env.reset()                                 # td["task", "brick_pos"] (N, B
 Any robotenv robot works: `make_cfg(..., robot=robot, mount=Mount(...))` (arena coordinates, origin at the centre; the default is a
 3-link arm in front of `workbench_1`).
 
-## What is modelled
+## Material Flow arena (v1, in progress)
+
+A 14 x 10 m arena on a 1 m grid replaces the SML layout above (`src/sml_env/material_flow.py`; the old arena and its tasks are still
+there until the new one has tasks of its own). v1 builds only the **Duplo shelves** and **Duplo Build** of the plan; everything else
+(SMD, PCB, P&P, soldering, doors, gates, chargers, inner walls) is not built yet. Plan coordinates: origin bottom-left, x 0..14, y 0..10 m.
+
+```python
+import mujoco
+from sml_env import material_flow as mf
+from sml_env.robots import attach_robotino
+
+spec = mf.build_spec()                    # floor, walls, shelves, Euroboxes, Duplo bricks, Duplo Build
+attach_robotino(spec, prefix="r_")        # optional: the Robotino 3
+model = spec.compile()
+```
+
+- **Eurobox** (`eurobox.py`): the standard 600 x 400 mm module, default 170 mm high (64/17), 3 mm walls, a hand-hold slot in each short
+  wall, polypropylene density (about 1.8 kg). Free body, so a robot can pull it out. Heights 120 / 170 / 220 / 270 and the 400 x 300 and
+  300 x 200 footprints are accepted. Simplified: no taper, stacking rim, ribs or feet.
+- **Duplo shelves**: the three "Duplo" cells (1,9), (2,9), (1,3). Each is a 0.96 x 0.66 m bay with three boards (tops at 0.10 / 0.40 / 0.70 m)
+  and two Euroboxes per board, short side with the hand-hold towards the robot (open side south), pushed against a rear rail. Brick
+  contents are in `SHELVES` (two colours per shelf, top tier empty for returns). Each hollow, studded brick costs about 0.14 ms per step,
+  so the counts are small (38 bricks, about 5 ms per step in total).
+- **Duplo Build**: cells x 7..9, y 0..2. A 2 x 0.9 m table on the south wall, top at 0.75 m, with a parts box, a 24 x 24 stud Duplo
+  baseplate (384 mm) and a product box in a row; the 2 x 1.1 m of floor in front is the robot's working area (marked red).
+
+`python scripts/render_material_flow.py` writes `docs/material_flow_top.png` (plan view) and, with a GL backend
+(`MUJOCO_GL=glfw xvfb-run -a ...`), `docs/material_flow_view.png`.
+
+![plan](docs/material_flow_top.png)
+![view](docs/material_flow_view.png)
+
+## What is modelled (SML arena, old)
 
 | | |
 |---|---|
