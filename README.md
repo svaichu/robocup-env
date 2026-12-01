@@ -107,6 +107,7 @@ robot.pose(data), robot.twist(data), robot.ir_distances(data)
 ### Robotino 3 with a hook lift and pinch jaw (`robotino3_arm.xml`)
 
 ![Robotino carrying a Eurobox](docs/robotino_arm_a.png)
+![The lift mounted on the Robotino](docs/robotino_arm_c.png)
 
 A copy of the robot for handling Euroboxes, with two sliding joints on the front. `lift_joint` (0.17 to 0.92 m, the height of the hook's
 underside above the floor; position actuator `lift_motor`, gravity-compensated) carries a plate with a small flat hook (a 70 mm wide bar
@@ -127,7 +128,7 @@ robot.pinch(data, False)                             # release
 
 The plate sits 0.265 m in front of the axis, so with the base against a shelf's front edge it just touches the front wall of a box
 pushed against the rear rail. The plate keeps the hanging box from swinging; the box still sags a little on the hook. Simplifications:
-the guide rails stand above the body and the carriage struts pass through the collision-only body cylinder; the clamp is a plain
+the guide posts run down the front flank of the body (foot bracket on top) and the carriage sliders overlap the collision-only body cylinder slightly; the clamp is a plain
 friction pinch, not a latch. `scripts/render_robotino_arm.py` renders the pictures. Regenerate the model with
 `python scripts/build_robotino3.py` (`--arm-only` rewrites just this file, without a download).
 

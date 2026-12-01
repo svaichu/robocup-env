@@ -97,8 +97,8 @@ ARM_CARRIAGE = [  # name, (x0, x1, y0, y1, z0, z1), rgba
     ("plate", (*PLATE_X, -0.11, 0.11, -0.10, 0.12), (0.85, 0.45, 0.10, 1)),
     ("bar", (PLATE_X[1], PLATE_X[1] + HOOK_LEN, -HOOK_W / 2, HOOK_W / 2, 0.0, HOOK_T), (0.85, 0.45, 0.10, 1)),
     ("tooth", (PLATE_X[1] + HOOK_LEN - TOOTH_LEN, PLATE_X[1] + HOOK_LEN, -HOOK_W / 2, HOOK_W / 2, 0.0, TOOTH_H), (0.85, 0.45, 0.10, 1)),
-    ("strut_l", (0.19, PLATE_X[0], 0.09, 0.11, 0.03, 0.05), (0.55, 0.55, 0.58, 1)),
-    ("strut_r", (0.19, PLATE_X[0], -0.11, -0.09, 0.03, 0.05), (0.55, 0.55, 0.58, 1)),
+    ("slider_l", (0.185, PLATE_X[0], 0.08, 0.12, -0.02, 0.10), (0.55, 0.55, 0.58, 1)),  # wraps the guide post
+    ("slider_r", (0.185, PLATE_X[0], -0.12, -0.08, -0.02, 0.10), (0.55, 0.55, 0.58, 1)),
 ]
 # Pinch jaw: a pad above the box's top rim, sliding down (``jaw_joint``, 0 = open, value = travel) to clamp the rim against the
 # hook bar. Boxes are hooked with the bar level with the slot, raised by the stroke, so the rim top is ~33 mm over the bar's underside.
@@ -108,10 +108,13 @@ JAW = [
     ("jaw_pad", (PLATE_X[1], PLATE_X[1] + HOOK_LEN + 0.002, -0.05, 0.05, 0.060, 0.070), (0.15, 0.15, 0.15, 1)),
     ("jaw_stem", (PLATE_X[1] + 0.010, PLATE_X[1] + HOOK_LEN + 0.002, -0.05, 0.05, 0.070, 0.110), (0.15, 0.15, 0.15, 1)),
 ]
-ARM_MAST = [  # fixed to the base, above the body, behind the plate
-    ("mast_l", (0.17, 0.19, 0.09, 0.11, 0.29, 1.03), (0.55, 0.55, 0.58, 1)),
-    ("mast_r", (0.17, 0.19, -0.11, -0.09, 0.29, 1.03), (0.55, 0.55, 0.58, 1)),
-    ("mast_top", (0.17, 0.19, -0.11, 0.11, 1.01, 1.03), (0.55, 0.55, 0.58, 1)),
+ARM_MAST = [  # fixed to the base: two guide posts down the front flank of the body, a foot bracket on top, cross braces
+    ("mast_l", (0.195, 0.215, 0.09, 0.11, 0.03, 1.03), (0.55, 0.55, 0.58, 1)),
+    ("mast_r", (0.195, 0.215, -0.11, -0.09, 0.03, 1.03), (0.55, 0.55, 0.58, 1)),
+    ("mast_top", (0.195, 0.215, -0.11, 0.11, 1.01, 1.03), (0.55, 0.55, 0.58, 1)),
+    ("mast_base", (0.17, 0.215, -0.11, 0.11, 0.03, 0.06), (0.55, 0.55, 0.58, 1)),
+    ("mast_foot", (0.08, 0.215, -0.11, 0.11, 0.291, 0.311), (0.55, 0.55, 0.58, 1)),
+    ("mast_brace", (0.195, 0.215, -0.11, 0.11, 0.50, 0.52), (0.55, 0.55, 0.58, 1)),
 ]
 
 
@@ -249,8 +252,8 @@ def mjcf(arm: bool = False) -> str:
      robotino3_arm adds a hook lift and a pinch jaw on the front (two slides): a vertical slide (lift_joint, value = height of the hook's underside
      above the floor, driven by the position actuator lift_motor) that carries a plate with a flat hook (bar + tooth). Put the
      bar in the hand-hold slot of a Eurobox with the plate against the box's front wall, raise the lift ~20 mm so the tooth
-     sits behind the wall's top rim, and drive back. The guide rails (mast) stand above the body; the carriage struts pass
-     through the (collision-only) body cylinder, which is a simplification."""
+     sits behind the wall's top rim, and drive back. The guide posts run down the front of the body and the carriage
+     sliders wrap them (they overlap the collision-only body cylinder slightly)."""
         if arm
         else ""
     )
